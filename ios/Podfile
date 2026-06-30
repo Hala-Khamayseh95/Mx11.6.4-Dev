@@ -1,0 +1,123 @@
+source 'https://cdn.cocoapods.org/'
+
+def node_require(script)
+  # Resolve script with node to allow for hoisting
+  require Pod::Executable.execute_command('node', ['-p',
+    "require.resolve(
+      '#{script}',
+      {paths: [process.argv[1]]},
+    )", __dir__]).strip
+end
+
+# Explicitly enable new architecture
+ENV['RCT_NEW_ARCH_ENABLED'] = '1'
+
+# Use it to require both react-native's and this package's scripts:
+node_require('react-native/scripts/react_native_pods.rb')
+node_require('react-native-permissions/scripts/setup.rb')
+
+require_relative './mendix_utils'
+
+deployment_target = "15.5"
+platform :ios, deployment_target
+
+prepare_react_native_project!
+generate_mendix_delegate
+setupInfoDevPlist
+
+linkage = ENV['USE_FRAMEWORKS']
+if linkage != nil
+  Pod::UI.puts "Configuring Pod with #{linkage}ally linked Frameworks".green
+  use_frameworks! :linkage => linkage.to_sym
+end
+
+setup_permissions([
+  'Camera',
+  'PhotoLibrary',
+  'LocationWhenInUse',
+])
+
+def common_pods
+  # Comment the next line if you don't want to use dynamic frameworks
+  # use_frameworks!
+
+  # RN development pods
+  config = use_native_modules!
+
+  xcconfig_file = "./Config/config.xcconfig"
+  xcconfig = Xcodeproj::Config.new(xcconfig_file)
+
+  use_react_native!(
+    :path => config[:reactNativePath],
+    :hermes_enabled => true,
+    :fabric_enabled => true,
+    # An absolute path to your application root.
+    :app_path => "#{Pod::Config.instance.installation_root}/.."
+  )
+  # RN pods end
+
+  # Manually linked dependencies
+
+  # Third party dependencies of dependencies
+  pod 'IQKeyboardManager'
+  pod 'TrustKit', '~> 3.0'
+  # The pods listed in this section are essential for the application to function correctly.
+  # These pods are added by Native Builder UI (NBUI) and should not be modified under any circumstances.
+  # Do not make any changes to the pods in this section.
+  # REQUIRED PODS START
+# Required MendixNative dependency
+  pod 'SSZipArchive'
+  pod 'RNCAsyncStorage', :path=> "../node_modules/@react-native-async-storage/async-storage", :modular_headers => true
+  # Required for Push notifications
+  pod 'Firebase', :modular_headers => true
+  pod 'FirebaseCore', :modular_headers => true
+  pod 'FirebaseCrashlytics', :modular_headers => true
+  pod 'FirebaseCoreExtension', :modular_headers => true
+  pod 'FirebaseInstallations', :modular_headers => true
+  pod 'GoogleDataTransport', :modular_headers => true
+  pod 'GoogleUtilities', :modular_headers => true
+  pod 'nanopb', :modular_headers => true
+  # REQUIRED PODS END
+end
+
+target 'nativeTemplate' do
+  generate_pod_dependencies
+  use_native_modules!
+  common_pods
+  # Intentionally left empty
+end
+
+target 'dev' do
+  generate_pod_dependencies
+  use_native_modules!
+  common_pods
+  # Intentionally left empty
+end
+
+post_install do |installer|
+  config = use_native_modules!
+  react_native_post_install(
+    installer,
+    config[:reactNativePath],
+    :mac_catalyst_enabled => false,
+    # :ccache_enabled => true
+  )
+
+  installer.pods_project.build_configurations.each do |config|
+    config.build_settings['OTHER_LDFLAGS'] ||= ['$(inherited)']
+    if config.name == "Debug"
+      config.build_settings['DEAD_CODE_STRIPPING'] = 'YES'
+    end
+  end
+
+  installer.pods_project.targets.each do |target|
+    target.build_configurations.each do |config|
+      if target.name == "React"
+        if config.name == "ReleaseDevApp"
+          config.build_settings['GCC_PREPROCESSOR_DEFINITIONS'] ||= []
+          config.build_settings['GCC_PREPROCESSOR_DEFINITIONS'] |= ['$(inherited)', "DEBUG=1"]
+        end
+      end
+    end
+  end
+end
