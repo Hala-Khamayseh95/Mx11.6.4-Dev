@@ -1,13 +1,43 @@
 import MendixNative
-
+// BEGIN SECURITY ADDITION (Anti-Debugging Imports)
+// Reason: Required for sysctl debugger detection
+import Darwin
+import MachO
+// END SECURITY ADDITION
 @UIApplicationMain
 class AppDelegate: ReactAppProvider {
   
   var shouldOpenInLastApp = false
   var hasHandledLaunchAppWithOptions = false
   
+  // BEGIN SECURITY ADDITION (Debugger Detection Function)
+// Reason: Detects debugger using P_TRACED sysctl flag
+private func isDebuggerAttached() -> Bool {
+    var info = kinfo_proc()
+    var mib: [Int32] = [CTL_KERN, KERN_PROC, KERN_PROC_PID, getpid()]
+    
+    var size = MemoryLayout<kinfo_proc>.stride
+
+    let result = sysctl(&mib, 4, &info, &size, nil, 0)
+
+    if result != 0 {
+        return false
+    }
+
+    let isTraced = (info.kp_proc.p_flag & P_TRACED) != 0
+    return isTraced
+}
+// END SECURITY ADDITION
   override func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey : Any]? = nil) -> Bool {
     
+         // BEGIN SECURITY CHECK (Anti-Debugging Guard)
+        // Reason: Prevent runtime inspection in production builds
+        #ifndef DEBUG
+        if isDebuggerAttached() {
+            exit(0)
+        }
+        // END SECURITY CHECK (Fail fast if debugger detected)
+        #endif
     SessionCookieStore.restore() // iOS does not persist session cookies across app restarts, this helps persisting session cookies to match behaviour with Android
     MendixAppDelegate.application(application, didFinishLaunchingWithOptions: launchOptions)
     setupApp(application: application, launchOptions: launchOptions)

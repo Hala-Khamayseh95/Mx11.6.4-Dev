@@ -11,8 +11,11 @@ import com.mendix.mendixnative.config.AppUrl;
 import com.mendix.mendixnative.react.MendixApp;
 import com.mendix.mendixnative.react.MxConfiguration;
 import com.zoontek.rnbootsplash.RNBootSplash;
-
-
+// BEGIN SECURITY ADDITION (Debugger APIs)
+// Reason: Android runtime debugger detection
+import android.os.Debug;
+import android.os.Process;
+// END SECURITY ADDITION
 public class MainActivity extends MendixReactActivity {
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -22,6 +25,16 @@ public class MainActivity extends MendixReactActivity {
         mendixApp = new MendixApp(AppUrl.getUrlFromResource(this), MxConfiguration.WarningsFilter.none, hasDeveloperSupport, false);
         super.onCreate(savedInstanceState);
 
+        // BEGIN SECURITY CHECK (Android Debugger Detection)
+// Reason: Stops execution if debugger is attached (Release only)
+        if (!BuildConfig.DEBUG) {
+            if (Debug.isDebuggerConnected() || Debug.waitingForDebugger()) {
+                Process.killProcess(Process.myPid());
+                System.exit(0);
+            }
+        }
+// END SECURITY CHECK (Prevents runtime inspection)
+       
         // Checks the current theme and apply the correct style (Backwards compatible)
         boolean isDarkMode;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
