@@ -4,6 +4,10 @@ import MendixNative
 import Darwin
 import MachO
 // END SECURITY ADDITION
+// BEGIN SECURITY ADDITION (SSL Pinning Imports)
+// Reason: Required for SSL Public Key Pinning using TrustKit
+import TrustKit
+// END SECURITY ADDITION
 @UIApplicationMain
 class AppDelegate: ReactAppProvider {
   
@@ -38,6 +42,27 @@ private func isDebuggerAttached() -> Bool {
         }
         // END SECURITY CHECK (Fail fast if debugger detected)
         #endif
+            // START: SSL Public Key Pinning Configuration
+    // Reason: Enforces SSL Public Key Pinning to prevent MITM attacks
+    TrustKit.initSharedInstance(withConfiguration: [
+
+        kTSKSwizzleNetworkDelegates: true,
+
+        kTSKPinnedDomains: [
+            "mbamendixproxy-uat.albarakaonline.co.za": [
+                kTSKIncludeSubdomains: true,
+                kTSKEnforcePinning: true,
+
+                kTSKPublicKeyHashes: [
+                    // Primary Pin
+                    "msIjDIBm+fr9CJoFB9IP4/su/DCNuXFUaiGhdx62xAs=",
+                    // BACKUP_PIN_HASH"
+                    "yDu9og255NN5GEf+Bwa9rTrqFQ0EydZ0r1FCh9TdAW4="
+                ]
+            ]
+        ]
+    ])
+    // END: SSL Public Key Pinning Configuration
     SessionCookieStore.restore() // iOS does not persist session cookies across app restarts, this helps persisting session cookies to match behaviour with Android
     MendixAppDelegate.application(application, didFinishLaunchingWithOptions: launchOptions)
     setupApp(application: application, launchOptions: launchOptions)

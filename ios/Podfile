@@ -60,7 +60,8 @@ def common_pods
 
   # Third party dependencies of dependencies
   pod 'IQKeyboardManager'
-  pod 'TrustKit', '~> 3.0'
+  # Enforces SSL Public Key Pinning to prevent MITM attacks globally on iOS network layers.
+   pod 'TrustKit', '~> 3.0'
   # The pods listed in this section are essential for the application to function correctly.
   # These pods are added by Native Builder UI (NBUI) and should not be modified under any circumstances.
   # Do not make any changes to the pods in this section.

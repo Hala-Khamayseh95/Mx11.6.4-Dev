@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <domain-config>
+        <domain includeSubdomains="true">mbamendixproxy-uat.albarakaonline.co.za</domain>
+        
+        <pin-set expiration="2028-12-31">
+            <pin digest="SHA-256">msIjDIBm+fr9CJoFB9IP4/su/DCNuXFUaiGhdx62xAs=</pin>
+            <pin digest="SHA-256">yDu9og255NN5GEf+Bwa9rTrqFQ0EydZ0r1FCh9TdAW4=</pin>
+        </pin-set>
+    </domain-config>
+</network-security-config>
