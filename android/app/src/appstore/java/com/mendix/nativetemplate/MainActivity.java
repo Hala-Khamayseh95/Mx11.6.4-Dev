@@ -95,7 +95,7 @@ public class MainActivity extends MendixReactActivity {
         //         System.exit(0);
         //     }
 
-        // }
+        }
 
 // END SECURITY CHECK
         // Checks the current theme and apply the correct style (Backwards compatible)
