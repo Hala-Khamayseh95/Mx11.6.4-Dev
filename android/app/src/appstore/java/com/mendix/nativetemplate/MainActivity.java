@@ -26,12 +26,12 @@ public class MainActivity extends MendixReactActivity {
     private boolean isFridaDetected() {
 
         String[] suspiciousKeywords = {
-            "frida",
-            "frida-server",
-            "frida-agent",
-            "gadget",
-            "xposed"
-        };
+    "frida",
+    "frida-server",
+    "frida-agent",
+    "fridagadget",
+    "xposed"
+};
 
         try {
 
@@ -89,13 +89,13 @@ public class MainActivity extends MendixReactActivity {
             }
 
             // Frida detection
-            if (isFridaDetected()) {
+        //     if (isFridaDetected()) {
 
-                Process.killProcess(Process.myPid());
-                System.exit(0);
-            }
+        //         Process.killProcess(Process.myPid());
+        //         System.exit(0);
+        //     }
 
-        }
+        // }
 
 // END SECURITY CHECK
         // Checks the current theme and apply the correct style (Backwards compatible)
